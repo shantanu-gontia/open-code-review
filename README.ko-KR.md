@@ -632,10 +632,6 @@ Config file: `~/.opencodereview/config.json`
 | `llm.model` | string | `claude-opus-4-6` |
 | `llm.use_anthropic` | boolean | `true` \| `false` |
 | `language` | string | 임의의 언어 이름, 예: `English`, `Chinese` (기본값: `English`) |
-| `telemetry.enabled` | boolean | `true` \| `false` |
-| `telemetry.exporter` | string | `console` \| `otlp` |
-| `telemetry.otlp_endpoint` | string | OTLP collector address |
-| `telemetry.content_logging` | boolean | telemetry에 prompt 포함 여부 |
 
 환경 변수는 config file보다 우선합니다.
 
@@ -650,18 +646,6 @@ Config file: `~/.opencodereview/config.json`
 | `OCR_LLM_MODEL` | Model name |
 | `OCR_LLM_TIMEOUT` | 요청당 HTTP timeout(초), config file의 `timeout_sec`를 override |
 | `OCR_USE_ANTHROPIC` | `true` = Anthropic, `false` = OpenAI |
-
-## Telemetry
-
-관측성을 위한 OpenTelemetry 통합(spans, metrics)입니다. 기본값은 disabled입니다.
-
-```bash
-ocr config set telemetry.enabled true
-ocr config set telemetry.exporter otlp
-ocr config set telemetry.otlp_endpoint localhost:4317
-```
-
-exported data에 LLM prompt와 response를 포함하려면 `telemetry.content_logging`을 설정합니다.
 
 ## Contributing
 

@@ -445,21 +445,6 @@ func TestMergeModelLists(t *testing.T) {
 	}
 }
 
-func TestEnsureTelemetry(t *testing.T) {
-	cfg := &Config{}
-	if cfg.Telemetry != nil {
-		t.Fatal("Telemetry should be nil initially")
-	}
-	cfg.ensureTelemetry()
-	if cfg.Telemetry == nil {
-		t.Fatal("Telemetry should be non-nil after ensureTelemetry()")
-	}
-	cfg.ensureTelemetry()
-	if cfg.Telemetry == nil {
-		t.Fatal("Telemetry should remain non-nil on second call")
-	}
-}
-
 func TestSetConfigValueLlmURL(t *testing.T) {
 	cfg := &Config{}
 	if err := setConfigValue(cfg, "llm.url", "https://example.com/v1"); err != nil {
@@ -514,60 +499,6 @@ func TestSetConfigValueLanguage(t *testing.T) {
 	}
 	if cfg.Language != "English" {
 		t.Errorf("Language = %q", cfg.Language)
-	}
-}
-
-func TestSetConfigValueTelemetryEnabled(t *testing.T) {
-	cfg := &Config{}
-	if err := setConfigValue(cfg, "telemetry.enabled", "true"); err != nil {
-		t.Fatalf("setConfigValue: %v", err)
-	}
-	if cfg.Telemetry == nil || !cfg.Telemetry.Enabled {
-		t.Error("Telemetry.Enabled should be true")
-	}
-}
-
-func TestSetConfigValueTelemetryEnabledInvalid(t *testing.T) {
-	cfg := &Config{}
-	if err := setConfigValue(cfg, "telemetry.enabled", "notbool"); err == nil {
-		t.Fatal("expected error for invalid boolean")
-	}
-}
-
-func TestSetConfigValueTelemetryExporter(t *testing.T) {
-	cfg := &Config{}
-	if err := setConfigValue(cfg, "telemetry.exporter", "otlp"); err != nil {
-		t.Fatalf("setConfigValue: %v", err)
-	}
-	if cfg.Telemetry.Exporter != "otlp" {
-		t.Errorf("Exporter = %q", cfg.Telemetry.Exporter)
-	}
-}
-
-func TestSetConfigValueTelemetryOTLPEndpoint(t *testing.T) {
-	cfg := &Config{}
-	if err := setConfigValue(cfg, "telemetry.otlp_endpoint", "localhost:4317"); err != nil {
-		t.Fatalf("setConfigValue: %v", err)
-	}
-	if cfg.Telemetry.OTLPEndpoint != "localhost:4317" {
-		t.Errorf("OTLPEndpoint = %q", cfg.Telemetry.OTLPEndpoint)
-	}
-}
-
-func TestSetConfigValueTelemetryContentLogging(t *testing.T) {
-	cfg := &Config{}
-	if err := setConfigValue(cfg, "telemetry.content_logging", "true"); err != nil {
-		t.Fatalf("setConfigValue: %v", err)
-	}
-	if !cfg.Telemetry.ContentLog {
-		t.Error("ContentLog should be true")
-	}
-}
-
-func TestSetConfigValueTelemetryContentLoggingInvalid(t *testing.T) {
-	cfg := &Config{}
-	if err := setConfigValue(cfg, "telemetry.content_logging", "notbool"); err == nil {
-		t.Fatal("expected error for invalid boolean")
 	}
 }
 

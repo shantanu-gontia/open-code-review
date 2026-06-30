@@ -9,7 +9,6 @@ import (
 	"time"
 
 	"github.com/open-code-review/open-code-review/internal/agent"
-	"github.com/open-code-review/open-code-review/internal/telemetry"
 	"github.com/open-code-review/open-code-review/internal/tool"
 )
 
@@ -87,13 +86,11 @@ func runReview(args []string) error {
 	q := newQuietHandle(opts.outputFormat, opts.audience)
 	defer q.Restore()
 
-	ctx, span := telemetry.StartSpan(context.Background(), "review.run")
-	defer span.End()
+	ctx := context.Background()
 	startTime := time.Now()
 
 	comments, err := ag.Run(ctx)
 	if err != nil {
-		telemetry.SetAttr(span, "error", err.Error())
 		return fmt.Errorf("review failed: %w", err)
 	}
 

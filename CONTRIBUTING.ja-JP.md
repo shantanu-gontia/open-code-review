@@ -118,7 +118,6 @@ make build
 │   ├── model/            # データモデル
 │   ├── session/          # レビューセッション管理
 │   ├── tool/             # 組み込みツール（file_read、code_searchなど）
-│   ├── telemetry/        # OpenTelemetry統合
 │   └── viewer/           # WebUIセッションビューアー
 ├── pages/                # WebUIフロントエンド
 ├── scripts/              # ビルド & インストールスクリプト

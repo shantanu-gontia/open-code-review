@@ -676,10 +676,6 @@ OCR разрешает правила ревью по цепочке приор�
 | `llm.model` | string | `claude-opus-4-6` |
 | `llm.use_anthropic` | boolean | `true` \| `false` |
 | `language` | string | Любое название языка, например `English`, `Chinese` (по умолчанию: `English`) |
-| `telemetry.enabled` | boolean | `true` \| `false` |
-| `telemetry.exporter` | string | `console` \| `otlp` |
-| `telemetry.otlp_endpoint` | string | Адрес OTLP-коллектора |
-| `telemetry.content_logging` | boolean | Включать промпты в телеметрию |
 
 Переменные окружения имеют приоритет над файлом конфигурации.
 
@@ -694,19 +690,6 @@ OCR разрешает правила ревью по цепочке приор�
 | `OCR_LLM_MODEL` | Имя модели |
 | `OCR_LLM_TIMEOUT` | Таймаут HTTP-запроса в секундах (переопределяет `timeout_sec` из файла конфигурации) |
 | `OCR_USE_ANTHROPIC` | `true` = Anthropic, `false` = OpenAI |
-
-
-## Телеметрия
-
-Интеграция с OpenTelemetry для наблюдаемости (спаны, метрики). По умолчанию выключена.
-
-```bash
-ocr config set telemetry.enabled true
-ocr config set telemetry.exporter otlp
-ocr config set telemetry.otlp_endpoint localhost:4317
-```
-
-Установите `telemetry.content_logging`, чтобы включать промпты и ответы LLM в экспортируемые данные.
 
 ## Участие в разработке
 

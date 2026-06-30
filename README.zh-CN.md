@@ -664,10 +664,6 @@ OCR 通过四层优先级链解析评审规则。每层采用首次匹配原则�
 | `llm.model` | string | `claude-opus-4-6` |
 | `llm.use_anthropic` | boolean | `true` \| `false` |
 | `language` | string | 任意语言名称，例如 `English`、`Chinese`（默认：`English`） |
-| `telemetry.enabled` | boolean | `true` \| `false` |
-| `telemetry.exporter` | string | `console` \| `otlp` |
-| `telemetry.otlp_endpoint` | string | OTLP 采集器地址 |
-| `telemetry.content_logging` | boolean | 在遥测数据中包含提示词 |
 
 环境变量优先级高于配置文件。
 
@@ -682,19 +678,6 @@ OCR 通过四层优先级链解析评审规则。每层采用首次匹配原则�
 | `OCR_LLM_MODEL` | 模型名称 |
 | `OCR_LLM_TIMEOUT` | 每次请求的 HTTP 超时时间（秒），覆盖配置文件中的 `timeout_sec` |
 | `OCR_USE_ANTHROPIC` | `true` = Anthropic，`false` = OpenAI |
-
-
-## 遥测
-
-OpenTelemetry 集成，用于可观测性（spans、metrics）。默认关闭。
-
-```bash
-ocr config set telemetry.enabled true
-ocr config set telemetry.exporter otlp
-ocr config set telemetry.otlp_endpoint localhost:4317
-```
-
-设置 `telemetry.content_logging` 可在导出数据中包含 LLM 提示词和响应。
 
 ## 贡献
 

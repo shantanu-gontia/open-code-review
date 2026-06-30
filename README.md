@@ -679,10 +679,6 @@ Config file: `~/.opencodereview/config.json`
 | `llm.model` | string | `claude-opus-4-6` |
 | `llm.use_anthropic` | boolean | `true` \| `false` |
 | `language` | string | Any language name, e.g. `English`, `Chinese` (default: `English`) |
-| `telemetry.enabled` | boolean | `true` \| `false` |
-| `telemetry.exporter` | string | `console` \| `otlp` |
-| `telemetry.otlp_endpoint` | string | OTLP collector address |
-| `telemetry.content_logging` | boolean | Include prompts in telemetry |
 
 Environment variables take precedence over the config file.
 
@@ -697,19 +693,6 @@ Environment variables take precedence over the config file.
 | `OCR_LLM_MODEL` | Model name |
 | `OCR_LLM_TIMEOUT` | Per-request HTTP timeout in seconds (overrides config file `timeout_sec`) |
 | `OCR_USE_ANTHROPIC` | `true` = Anthropic, `false` = OpenAI |
-
-
-## Telemetry
-
-OpenTelemetry integration for observability (spans, metrics). Disabled by default.
-
-```bash
-ocr config set telemetry.enabled true
-ocr config set telemetry.exporter otlp
-ocr config set telemetry.otlp_endpoint localhost:4317
-```
-
-Set `telemetry.content_logging` to include LLM prompts and responses in exported data.
 
 ## Contributing
 

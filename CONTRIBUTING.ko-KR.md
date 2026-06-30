@@ -119,7 +119,7 @@ make build
 │   ├── model/            # Data models
 │   ├── session/          # Review session management
 │   ├── tool/             # Built-in tools (file_read, code_search, etc.)
-│   ├── telemetry/        # OpenTelemetry integration
+
 │   └── viewer/           # WebUI session viewer
 ├── pages/                # WebUI frontend
 ├── scripts/              # Build & install scripts

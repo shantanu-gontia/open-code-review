@@ -674,10 +674,6 @@ OCRは4層の優先度チェーンを使ってレビュールールを解決し�
 | `llm.model` | string | `claude-opus-4-6` |
 | `llm.use_anthropic` | boolean | `true` \| `false` |
 | `language` | string | 任意の言語名、例：`English`、`Chinese`（デフォルト：`English`） |
-| `telemetry.enabled` | boolean | `true` \| `false` |
-| `telemetry.exporter` | string | `console` \| `otlp` |
-| `telemetry.otlp_endpoint` | string | OTLPコレクターのアドレス |
-| `telemetry.content_logging` | boolean | テレメトリーにプロンプトを含める |
 
 環境変数は設定ファイルより優先されます。
 
@@ -692,19 +688,6 @@ OCRは4層の優先度チェーンを使ってレビュールールを解決し�
 | `OCR_LLM_MODEL` | モデル名 |
 | `OCR_LLM_TIMEOUT` | リクエストごとのHTTPタイムアウト（秒）、設定ファイルの `timeout_sec` を上書き |
 | `OCR_USE_ANTHROPIC` | `true` = Anthropic、`false` = OpenAI |
-
-
-## テレメトリー
-
-可観測性（スパン、メトリクス）のためのOpenTelemetry統合。デフォルトでは無効です。
-
-```bash
-ocr config set telemetry.enabled true
-ocr config set telemetry.exporter otlp
-ocr config set telemetry.otlp_endpoint localhost:4317
-```
-
-エクスポートデータにLLMのプロンプトとレスポンスを含めるには、`telemetry.content_logging`を設定してください。
 
 ## コントリビューション
 

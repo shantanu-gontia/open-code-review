@@ -19,7 +19,6 @@ import (
 	"github.com/open-code-review/open-code-review/internal/model"
 	"github.com/open-code-review/open-code-review/internal/session"
 	"github.com/open-code-review/open-code-review/internal/stdout"
-	"github.com/open-code-review/open-code-review/internal/telemetry"
 	"github.com/open-code-review/open-code-review/internal/tool"
 )
 
@@ -171,15 +170,9 @@ func New(args Args) *Agent {
 // Run executes the full review pipeline: parse diffs -> plan per file -> LLM tool-loop -> collect comments.
 func (a *Agent) Run(ctx context.Context) ([]model.LlmComment, error) {
 	// Step 1: Parse diffs
-	ctx, diffSpan := telemetry.StartSpan(ctx, "diff.parse")
 	if err := a.loadDiffs(ctx); err != nil {
-		diffSpan.End()
 		return nil, fmt.Errorf("load diffs: %w", err)
 	}
-	telemetry.SetAttr(diffSpan, "files.changed", len(a.diffs))
-	telemetry.SetAttr(diffSpan, "lines.inserted", int64(a.totalInsertions))
-	telemetry.SetAttr(diffSpan, "lines.deleted", int64(a.totalDeletions))
-	diffSpan.End()
 
 	// Build the read-only DiffMap from ALL parsed diffs (before filtering)
 	// so the LLM can query diffs of related but filtered-out files.
@@ -194,25 +187,14 @@ func (a *Agent) Run(ctx context.Context) ([]model.LlmComment, error) {
 
 	if len(a.diffs) == 0 {
 		fmt.Fprintln(stdout.Writer(), "[ocr] No supported files changed. Skipping review.")
-		telemetry.Event(ctx, "no.files.changed")
 		a.session.Finalize()
 		return []model.LlmComment{}, nil
 	}
 
 	a.currentDate = time.Now().Format("2006-01-02 15:04")
-	telemetry.Event(ctx, "review.started",
-		telemetry.AnyToAttr("file.count", totalChanged),
-		telemetry.AnyToAttr("review.count", reviewCount),
-		telemetry.AnyToAttr("repo.dir", a.args.RepoDir))
-
-	// Record file count metric.
-	telemetry.RecordFilesReviewed(ctx, int64(reviewCount))
 
 	// Step 2: Dispatch per-file subtasks concurrently
 	comments, err := a.dispatchSubtasks(ctx)
-	if len(comments) > 0 {
-		telemetry.RecordCommentsGenerated(ctx, int64(len(comments)))
-	}
 	a.session.Finalize()
 	return comments, err
 }
@@ -314,11 +296,6 @@ func (a *Agent) injectDiffMap() {
 
 // dispatchSubtasks runs the Plan + Main phases for each changed file concurrently.
 func (a *Agent) dispatchSubtasks(ctx context.Context) ([]model.LlmComment, error) {
-	startTime := time.Now()
-	defer func() {
-		telemetry.RecordReviewDuration(ctx, time.Since(startTime))
-	}()
-
 	// Pre-filter: discard diffs whose diff content alone exceeds 80% of the token threshold.
 	a.diffs = a.filterLargeDiffs(a.diffs)
 	if len(a.diffs) == 0 {
@@ -360,8 +337,6 @@ func (a *Agent) dispatchSubtasks(ctx context.Context) ([]model.LlmComment, error
 			if err := a.executeSubtask(fileCtx, d); err != nil {
 				atomic.AddInt64(&a.subtaskFailed, 1)
 				fmt.Fprintf(stdout.Writer(), "[ocr] Subtask error for %s: %v\n", d.NewPath, err)
-				telemetry.ErrorEvent(fileCtx, "subtask.error", err,
-					telemetry.AnyToAttr("file.path", d.NewPath))
 				a.recordWarning("subtask_error", d.NewPath, err.Error())
 			}
 		}(a.diffs[i])
@@ -388,13 +363,6 @@ func (a *Agent) dispatchSubtasks(ctx context.Context) ([]model.LlmComment, error
 
 // executeSubtask performs the Plan Phase + Main Loop for a single file.
 func (a *Agent) executeSubtask(ctx context.Context, d model.Diff) error {
-	ctx, span := telemetry.StartSpan(ctx, "subtask.execute."+d.NewPath)
-	defer span.End()
-	telemetry.SetAttr(span, "file.path", d.NewPath)
-	telemetry.SetAttr(span, "lines.changed", d.Insertions+d.Deletions)
-	telemetry.SetAttr(span, "lines.inserted", d.Insertions)
-	telemetry.SetAttr(span, "lines.deleted", d.Deletions)
-
 	if ctx.Err() != nil {
 		return ctx.Err()
 	}
@@ -413,17 +381,11 @@ func (a *Agent) executeSubtask(ctx context.Context, d model.Diff) error {
 	var planResult string
 	if a.args.Template.PlanTask != nil && len(a.args.Template.PlanTask.Messages) > 0 && threshold > 0 && changeLines < int64(threshold) {
 		fmt.Fprintf(stdout.Writer(), "[ocr] Skipping plan phase for %s (%d lines < threshold %d)\n", newPath, changeLines, threshold)
-		telemetry.Event(ctx, "plan.skipped",
-			telemetry.AnyToAttr("file.path", newPath),
-			telemetry.AnyToAttr("lines.changed", changeLines),
-			telemetry.AnyToAttr("threshold", threshold))
 	} else if a.args.Template.PlanTask != nil && len(a.args.Template.PlanTask.Messages) > 0 {
 		var err error
 		planResult, err = a.executePlanPhase(ctx, newPath, d.Diff, changeFilesExcludingCurrent, rule)
 		if err != nil {
 			fmt.Fprintf(stdout.Writer(), "[ocr] Plan phase failed for %s: %v (continuing without plan)\n", newPath, err)
-			telemetry.Eventf(ctx, "plan.failed", err.Error(),
-				telemetry.AnyToAttr("file.path", newPath))
 			planResult = ""
 		}
 	}
@@ -464,10 +426,6 @@ func (a *Agent) executeSubtask(ctx context.Context, d model.Diff) error {
 		msg := fmt.Sprintf("prompt tokens (%d) exceed %d%% of max_tokens(%d)", tokenCount, 80, maxAllowed)
 		fmt.Fprintf(stdout.Writer(), "[ocr] WARNING: %s for %s\n", msg, newPath)
 		a.recordWarning("token_threshold_exceeded", newPath, msg)
-		telemetry.Event(ctx, "token.threshold.exceeded",
-			telemetry.AnyToAttr("file.path", newPath),
-			telemetry.AnyToAttr("tokens", tokenCount),
-			telemetry.AnyToAttr("max_tokens", maxAllowed))
 		return nil
 	}
 

@@ -16,7 +16,6 @@ import (
 	"github.com/open-code-review/open-code-review/internal/llm"
 	"github.com/open-code-review/open-code-review/internal/model"
 	"github.com/open-code-review/open-code-review/internal/stdout"
-	"github.com/open-code-review/open-code-review/internal/telemetry"
 	"github.com/open-code-review/open-code-review/internal/tool"
 )
 
@@ -234,9 +233,9 @@ type ResultProvider interface {
 }
 
 // emitRunResult is the post-LLM-run finalization shared by `ocr review` and
-// `ocr scan`: resolves comment line numbers, records telemetry, restores
-// stdout early for agent-text audiences so the summary is visible, prints
-// the trace summary, and writes the result in the requested format.
+// `ocr scan`: resolves comment line numbers, restores stdout early for
+// agent-text audiences so the summary is visible, prints the trace summary,
+// and writes the result in the requested format.
 //
 // q is the silencing handle returned by newQuietHandle; pass nil if no
 // silencing was set up (in which case the early restore is a no-op).
@@ -251,10 +250,6 @@ func emitRunResult(
 	comments = diff.ResolveLineNumbers(comments, ag.Diffs())
 
 	duration := time.Since(startTime)
-	telemetry.RecordReviewDuration(ctx, duration)
-	if len(comments) > 0 {
-		telemetry.RecordCommentsGenerated(ctx, int64(len(comments)))
-	}
 
 	if outputFormat == "json" && len(comments) == 0 && ag.FilesReviewed() == 0 {
 		return outputJSONNoFiles()
@@ -267,7 +262,7 @@ func emitRunResult(
 	}
 
 	if outputFormat != "json" {
-		telemetry.PrintTraceSummary(ag.FilesReviewed(), int64(len(comments)),
+		stdout.PrintTraceSummary(ag.FilesReviewed(), int64(len(comments)),
 			ag.TotalInputTokens(), ag.TotalOutputTokens(), ag.TotalTokensUsed(),
 			ag.TotalCacheReadTokens(), ag.TotalCacheWriteTokens(), duration)
 	}

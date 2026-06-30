@@ -118,7 +118,6 @@ make build
 │   ├── model/            # Модели данных
 │   ├── session/          # Управление сессиями ревью
 │   ├── tool/             # Встроенные инструменты (file_read, code_search и др.)
-│   ├── telemetry/        # Интеграция с OpenTelemetry
 │   └── viewer/           # WebUI-просмотрщик сессий
 ├── pages/                # Фронтенд WebUI
 ├── scripts/              # Скрипты сборки и установки

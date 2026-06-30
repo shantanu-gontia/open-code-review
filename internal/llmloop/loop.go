@@ -14,7 +14,6 @@ import (
 	"github.com/open-code-review/open-code-review/internal/model"
 	"github.com/open-code-review/open-code-review/internal/session"
 	"github.com/open-code-review/open-code-review/internal/stdout"
-	"github.com/open-code-review/open-code-review/internal/telemetry"
 	"github.com/open-code-review/open-code-review/internal/tool"
 )
 
@@ -172,19 +171,15 @@ func (r *Runner) RunPerFile(ctx context.Context, messages []llm.Message, newPath
 		duration := time.Since(startTime)
 		if err != nil {
 			rec.SetError(err, duration)
-			telemetry.RecordLLMRequest(ctx, r.deps.Model, duration, 0, "error")
 			return fmt.Errorf("LLM completion error: %w", err)
 		}
 		rec.SetResponse(resp, duration)
-		totalTokens := int64(0)
 		if resp.Usage != nil {
-			totalTokens = resp.Usage.TotalTokens
 			atomic.AddInt64(&r.totalInputTokens, resp.Usage.PromptTokens)
 			atomic.AddInt64(&r.totalOutputTokens, resp.Usage.CompletionTokens)
 			atomic.AddInt64(&r.totalCacheReadTokens, resp.Usage.CacheReadTokens)
 			atomic.AddInt64(&r.totalCacheWriteTokens, resp.Usage.CacheWriteTokens)
 		}
-		telemetry.RecordLLMRequest(ctx, r.deps.Model, duration, totalTokens, "ok")
 
 		content := resp.Content()
 		calls := resp.ToolCalls()
@@ -289,11 +284,10 @@ func (r *Runner) executeToolCall(ctx context.Context, newPath string, call llm.T
 	startTime := time.Now()
 
 	if t == tool.CodeComment {
-		telemetry.PrintToolCallStarted(t.Name(), args)
+		stdout.PrintToolCallStarted(t.Name(), args)
 
 		comments, errMsg := tool.ParseComments(args)
 		if errMsg != "" {
-			telemetry.RecordToolCall(ctx, t.Name(), time.Since(startTime), false)
 			return tool.Of(errMsg)
 		}
 
@@ -334,21 +328,18 @@ func (r *Runner) executeToolCall(ctx context.Context, newPath string, call llm.T
 				rec.AddToolResult(t.Name(), call.Function.Arguments, "(async)")
 			}
 			pool := r.deps.CommentWorkerPool
-			asyncCtx := context.WithoutCancel(ctx)
 			toolName := t.Name()
 			pool.Submit(func() ([]model.LlmComment, error) {
-				resolveAndCollect(asyncCtx)
-				telemetry.PrintToolCallFinished(toolName, time.Since(startTime))
+				resolveAndCollect(ctx)
+				stdout.PrintToolCallFinished(toolName, time.Since(startTime))
 				return []model.LlmComment{}, nil
 			})
-			telemetry.RecordToolCall(asyncCtx, toolName, time.Since(startTime), true)
 			return tool.Of(tool.CommentSucceed)
 		}
 
 		resolveAndCollect(ctx)
 		dur := time.Since(startTime)
-		telemetry.RecordToolCall(ctx, t.Name(), dur, true)
-		telemetry.PrintToolCallFinished(t.Name(), dur)
+		stdout.PrintToolCallFinished(t.Name(), dur)
 		if rec != nil {
 			rec.AddToolResult(t.Name(), call.Function.Arguments, tool.CommentSucceed)
 		}
@@ -356,17 +347,15 @@ func (r *Runner) executeToolCall(ctx context.Context, newPath string, call llm.T
 	}
 
 	// Synchronous path for all other tools
-	telemetry.PrintToolCallStarted(t.Name(), args)
+	stdout.PrintToolCallStarted(t.Name(), args)
 	result, err := p.Execute(ctx, args)
 	dur := time.Since(startTime)
-	ok := err == nil
-	telemetry.RecordToolCall(ctx, t.Name(), dur, ok)
 
 	if err != nil {
-		telemetry.PrintToolCallError(t.Name(), err)
+		stdout.PrintToolCallError(t.Name(), err)
 		return tool.Of(fmt.Sprintf("Error executing tool %s: %v", t.Name(), err))
 	}
-	telemetry.PrintToolCallFinished(t.Name(), dur)
+	stdout.PrintToolCallFinished(t.Name(), dur)
 	if rec != nil {
 		rec.AddToolResult(t.Name(), call.Function.Arguments, result)
 	}

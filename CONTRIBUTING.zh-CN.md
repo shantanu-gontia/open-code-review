@@ -118,7 +118,6 @@ make build
 │   ├── model/            # 数据模型
 │   ├── session/          # 评审会话管理
 │   ├── tool/             # 内置工具（file_read, code_search 等）
-│   ├── telemetry/        # OpenTelemetry 集成
 │   └── viewer/           # WebUI 会话查看器
 ├── pages/                # WebUI 前端
 ├── scripts/              # 构建和安装脚本

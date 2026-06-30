@@ -3,23 +3,15 @@
 package main
 
 import (
-	"context"
 	"fmt"
 	"os"
-	"time"
 
 	"github.com/open-code-review/open-code-review/internal/llm"
-	"github.com/open-code-review/open-code-review/internal/telemetry"
 )
 
 func main() {
 	llm.AppVersion = Version
 	llm.InitEmbeddedLoader()
-
-	ctx := context.Background()
-	if telemetry.Init(ctx) {
-		defer telemetry.ShutdownWithTimeout(ctx, 5*time.Second)
-	}
 
 	if err := dispatch(); err != nil {
 		fmt.Fprintf(os.Stderr, "Error: %v\n", err)
